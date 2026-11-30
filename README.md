@@ -1,5 +1,5 @@
-# Your Project's Title...
-Your project's description...
+# News Worldwide
+A simple news portal that fetches and displays news articles from NewsAPI.org.
 
 ## Environments
 - Preview: https://main--news-worldwide--danijelbasic.aem.page/
