@@ -4,6 +4,7 @@ A simple news portal that fetches and displays news articles from NewsAPI.org.
 ## Environments
 - Preview: https://main--news-worldwide--danijelbasic.aem.page/
 - Live: https://main--news-worldwide--danijelbasic.aem.live/
+- Content: https://da.live/#/danijelbasic/news-worldwide
 
 ## Documentation
 
