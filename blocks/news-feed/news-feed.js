@@ -8,6 +8,18 @@ const CATEGORIES = [
   'general',
 ];
 
+const COUNTRIES = [
+  { code: 'us', label: 'United States' },
+  { code: 'gb', label: 'United Kingdom' },
+  { code: 'de', label: 'Germany' },
+  { code: 'fr', label: 'France' },
+  { code: 'ca', label: 'Canada' },
+  { code: 'au', label: 'Australia' },
+  { code: 'rs', label: 'Serbia' },
+];
+
+const PAGE_SIZES = ['3', '6', '9', '12'];
+
 async function getPlaceholders(prefix = 'default') {
   window.placeholders = window.placeholders || {};
   if (!window.placeholders[prefix]) {
@@ -77,18 +89,47 @@ function createArticleCard(article) {
   return card;
 }
 
-function createFilterBar(categories, activeCategory, onSelect) {
+function createSelectControl(id, labelText, options, selectedValue, onChange) {
+  const wrapper = document.createElement('label');
+  wrapper.className = 'news-select-group';
+  wrapper.htmlFor = id;
+
+  const span = document.createElement('span');
+  span.textContent = labelText;
+
+  const select = document.createElement('select');
+  select.id = id;
+  select.className = 'news-select';
+
+  options.forEach(({ value, label }) => {
+    const opt = document.createElement('option');
+    opt.value = value;
+    opt.textContent = label;
+    opt.selected = value === selectedValue;
+    select.append(opt);
+  });
+
+  select.addEventListener('change', (e) => onChange(e.target.value));
+  wrapper.append(span, select);
+  return wrapper;
+}
+
+function createToolbar(state, allowedCategories, onUpdate) {
+  const toolbar = document.createElement('div');
+  toolbar.className = 'news-toolbar';
+
+  // Category pills
   const nav = document.createElement('div');
   nav.className = 'news-filters';
   nav.setAttribute('role', 'tablist');
 
-  categories.forEach((category) => {
+  allowedCategories.forEach((category) => {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'news-filter-btn';
     btn.dataset.category = category;
     btn.textContent = category.charAt(0).toUpperCase() + category.slice(1);
-    const isActive = category === activeCategory;
+    const isActive = category === state.category;
     btn.classList.toggle('active', isActive);
     btn.setAttribute('aria-selected', String(isActive));
 
@@ -100,13 +141,52 @@ function createFilterBar(categories, activeCategory, onSelect) {
       });
       btn.classList.add('active');
       btn.setAttribute('aria-selected', 'true');
-      onSelect(category);
+      state.category = category;
+      onUpdate();
     });
 
     nav.append(btn);
   });
 
-  return nav;
+  // Country & Page Size dropdowns
+  const controls = document.createElement('div');
+  controls.className = 'news-controls';
+
+  const countryOptions = COUNTRIES.map((c) => ({ value: c.code, label: c.label }));
+  if (!countryOptions.some((c) => c.value === state.country)) {
+    countryOptions.unshift({ value: state.country, label: state.country.toUpperCase() });
+  }
+
+  const sizeOptions = PAGE_SIZES.map((s) => ({ value: s, label: `${s} articles` }));
+  if (!sizeOptions.some((s) => s.value === state.limit)) {
+    sizeOptions.unshift({ value: state.limit, label: `${state.limit} articles` });
+  }
+
+  const countrySelect = createSelectControl(
+    `news-country-${crypto.randomUUID()}`,
+    'Country',
+    countryOptions,
+    state.country,
+    (newCountry) => {
+      state.country = newCountry;
+      onUpdate();
+    },
+  );
+
+  const sizeSelect = createSelectControl(
+    `news-limit-${crypto.randomUUID()}`,
+    'Show',
+    sizeOptions,
+    state.limit,
+    (newLimit) => {
+      state.limit = newLimit;
+      onUpdate();
+    },
+  );
+
+  controls.append(countrySelect, sizeSelect);
+  toolbar.append(nav, controls);
+  return toolbar;
 }
 
 export default async function decorate(block) {
@@ -124,16 +204,21 @@ export default async function decorate(block) {
     ? config.categories.split(',').map((c) => c.trim().toLowerCase()).filter(Boolean)
     : CATEGORIES;
 
-  let activeCategory = (config.category || allowedCategories[0] || 'technology').toLowerCase();
+  const state = {
+    category: (config.category || allowedCategories[0] || 'technology').toLowerCase(),
+    country: (config.country || 'us').toLowerCase(),
+    limit: String(config.limit || '6'),
+  };
+
   const resultsContainer = document.createElement('div');
   resultsContainer.className = 'news-results';
 
-  async function loadArticles(category) {
+  async function loadArticles() {
     const endpoint = new URL(baseUrl);
     if (config.q) endpoint.searchParams.set('q', config.q);
-    if (config.country) endpoint.searchParams.set('country', config.country);
-    if (category) endpoint.searchParams.set('category', category);
-    if (config.limit) endpoint.searchParams.set('pageSize', config.limit);
+    if (state.country) endpoint.searchParams.set('country', state.country);
+    if (state.category) endpoint.searchParams.set('category', state.category);
+    if (state.limit) endpoint.searchParams.set('pageSize', state.limit);
 
     resultsContainer.innerHTML = '<p class="news-status">Loading headlines...</p>';
 
@@ -143,7 +228,7 @@ export default async function decorate(block) {
 
       const { articles = [] } = await response.json();
       if (!articles.length) {
-        resultsContainer.innerHTML = '<p class="news-status">No articles found for this category.</p>';
+        resultsContainer.innerHTML = '<p class="news-status">No articles found for this selection.</p>';
         return;
       }
 
@@ -156,11 +241,7 @@ export default async function decorate(block) {
     }
   }
 
-  const filterBar = createFilterBar(allowedCategories, activeCategory, (selected) => {
-    activeCategory = selected;
-    loadArticles(activeCategory);
-  });
-
-  block.replaceChildren(filterBar, resultsContainer);
-  await loadArticles(activeCategory);
+  const toolbar = createToolbar(state, allowedCategories, loadArticles);
+  block.replaceChildren(toolbar, resultsContainer);
+  await loadArticles();
 }
