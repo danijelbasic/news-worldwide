@@ -9,12 +9,16 @@ const CATEGORIES = [
 ];
 
 const COUNTRY_CODES = [
-  'ae', 'ar', 'at', 'au', 'be', 'bg', 'br', 'ca', 'ch', 'cn',
-  'co', 'cu', 'cz', 'de', 'eg', 'fr', 'gb', 'gr', 'hk', 'hu',
-  'id', 'ie', 'il', 'in', 'it', 'jp', 'kr', 'lt', 'lv', 'ma',
-  'mx', 'my', 'ng', 'nl', 'no', 'nz', 'ph', 'pl', 'pt', 'ro',
-  'rs', 'ru', 'sa', 'se', 'sg', 'si', 'sk', 'th', 'tr', 'tw',
-  'ua', 'us', 've', 'za',
+  'us', // United States (best coverage across all 7 categories)
+  'gb', // United Kingdom
+  'ca', // Canada
+  'au', // Australia
+  'in', // India
+  'de', // Germany
+  'fr', // France
+  'it', // Italy
+  'jp', // Japan
+  'br', // Brazil
 ];
 
 const regionNames = new Intl.DisplayNames(['en'], { type: 'region' });
@@ -28,6 +32,17 @@ const COUNTRIES = COUNTRY_CODES
 
 const PAGE_SIZES = ['4', '8', '12', '16'];
 const DEFAULT_PAGE_SIZE = '8';
+
+const FALLBACK_IMAGE = `data:image/svg+xml;utf8,${encodeURIComponent(
+  `<svg xmlns="http://w3.org" viewBox="0 0 800 450" fill="none">
+    <rect width="800" height="450" fill="#f1f3f5"/>
+    <rect x="330" y="155" width="140" height="100" rx="10" stroke="#adb5bd" stroke-width="6"/>
+    <circle cx="365" cy="188" r="11" fill="#adb5bd"/>
+    <path d="M342 242l38-36 28 24 22-18 28 30H342z" fill="#adb5bd"/>
+    <text x="400" y="295" text-anchor="middle" fill="#868e96" font-family="system-ui, sans-serif" font-size="22" font-weight="500">No Image Available</text>
+  </svg>`,
+)}`;
+
 
 async function getPlaceholders(prefix = 'default') {
   window.placeholders = window.placeholders || {};
@@ -66,14 +81,19 @@ function createArticleCard(article) {
   const card = document.createElement('article');
   card.className = 'news-card';
 
-  if (article.image) {
-    const img = document.createElement('img');
-    img.src = article.image;
-    img.alt = article.title || '';
-    img.loading = 'lazy';
-    img.onerror = () => img.remove();
-    card.append(img);
+  const img = document.createElement('img');
+  img.src = article.image || FALLBACK_IMAGE;
+  img.alt = article.title || 'News article thumbnail';
+  img.loading = 'lazy';
+  img.onerror = () => {
+    img.onerror = null;
+    img.src = FALLBACK_IMAGE;
+    img.classList.add('is-fallback');
+  };
+  if (!article.image) {
+    img.classList.add('is-fallback');
   }
+  card.append(img);
 
   const meta = document.createElement('p');
   meta.className = 'news-meta';

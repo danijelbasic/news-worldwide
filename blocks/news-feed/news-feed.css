@@ -133,3 +133,7 @@
     font-size: 0.9rem;
     color: #555;
 }
+
+.news-feed .news-card img.is-fallback {
+    border: 1px solid #e9ecef;
+}
