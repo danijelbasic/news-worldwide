@@ -119,14 +119,14 @@
     transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
-.news-feed .news-page-btn:hover:not(:disabled) {
-    border-color: #111;
-    background-color: #f5f5f5;
-}
-
 .news-feed .news-page-btn:disabled {
     opacity: 0.45;
     cursor: not-allowed;
+}
+
+.news-feed .news-page-btn:hover:not(:disabled) {
+    border-color: #111;
+    background-color: #f5f5f5;
 }
 
 .news-feed .news-page-info {

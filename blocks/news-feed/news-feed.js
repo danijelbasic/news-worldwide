@@ -24,11 +24,11 @@ const COUNTRY_CODES = [
 const regionNames = new Intl.DisplayNames(['en'], { type: 'region' });
 
 const COUNTRIES = COUNTRY_CODES
-.map((code) => ({
-  code,
-  label: regionNames.of(code.toUpperCase()) || code.toUpperCase(),
-}))
-.sort((a, b) => a.label.localeCompare(b.label));
+  .map((code) => ({
+    code,
+    label: regionNames.of(code.toUpperCase()) || code.toUpperCase(),
+  }))
+  .sort((a, b) => a.label.localeCompare(b.label));
 
 const PAGE_SIZES = ['4', '8', '12', '16'];
 const DEFAULT_PAGE_SIZE = '8';
@@ -43,24 +43,23 @@ const FALLBACK_IMAGE = `data:image/svg+xml;utf8,${encodeURIComponent(
   </svg>`,
 )}`;
 
-
 async function getPlaceholders(prefix = 'default') {
   window.placeholders = window.placeholders || {};
   if (!window.placeholders[prefix]) {
     window.placeholders[prefix] = fetch('/placeholders.json')
-    .then((resp) => (resp.ok ? resp.json() : { data: [] }))
-    .then((json) => {
-      const map = {};
-      (json.data || []).forEach(({ Key, Text }) => {
-        if (Key) {
-          const camelKey = Key.trim().replace(/-([a-z])/g, (_, c) => c.toUpperCase());
-          map[camelKey] = Text;
-          map[Key.trim()] = Text;
-        }
-      });
-      return map;
-    })
-    .catch(() => ({}));
+      .then((resp) => (resp.ok ? resp.json() : { data: [] }))
+      .then((json) => {
+        const map = {};
+        (json.data || []).forEach(({ Key, Text }) => {
+          if (Key) {
+            const camelKey = Key.trim().replace(/-([a-z])/g, (_, c) => c.toUpperCase());
+            map[camelKey] = Text;
+            map[Key.trim()] = Text;
+          }
+        });
+        return map;
+      })
+      .catch(() => ({}));
   }
   return window.placeholders[prefix];
 }
