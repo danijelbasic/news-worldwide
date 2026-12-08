@@ -8,17 +8,26 @@ const CATEGORIES = [
   'general',
 ];
 
-const COUNTRIES = [
-  { code: 'us', label: 'United States' },
-  { code: 'gb', label: 'United Kingdom' },
-  { code: 'de', label: 'Germany' },
-  { code: 'fr', label: 'France' },
-  { code: 'ca', label: 'Canada' },
-  { code: 'au', label: 'Australia' },
-  { code: 'rs', label: 'Serbia' },
+const COUNTRY_CODES = [
+  'ae', 'ar', 'at', 'au', 'be', 'bg', 'br', 'ca', 'ch', 'cn',
+  'co', 'cu', 'cz', 'de', 'eg', 'fr', 'gb', 'gr', 'hk', 'hu',
+  'id', 'ie', 'il', 'in', 'it', 'jp', 'kr', 'lt', 'lv', 'ma',
+  'mx', 'my', 'ng', 'nl', 'no', 'nz', 'ph', 'pl', 'pt', 'ro',
+  'rs', 'ru', 'sa', 'se', 'sg', 'si', 'sk', 'th', 'tr', 'tw',
+  'ua', 'us', 've', 'za',
 ];
 
-const PAGE_SIZES = ['3', '6', '9', '12'];
+const regionNames = new Intl.DisplayNames(['en'], { type: 'region' });
+
+const COUNTRIES = COUNTRY_CODES
+.map((code) => ({
+  code,
+  label: regionNames.of(code.toUpperCase()) || code.toUpperCase(),
+}))
+.sort((a, b) => a.label.localeCompare(b.label));
+
+const PAGE_SIZES = ['4', '8', '12', '16'];
+const DEFAULT_PAGE_SIZE = '8';
 
 async function getPlaceholders(prefix = 'default') {
   window.placeholders = window.placeholders || {};
@@ -118,7 +127,6 @@ function createToolbar(state, allowedCategories, onUpdate) {
   const toolbar = document.createElement('div');
   toolbar.className = 'news-toolbar';
 
-  // Category pills
   const nav = document.createElement('div');
   nav.className = 'news-filters';
   nav.setAttribute('role', 'tablist');
@@ -142,13 +150,13 @@ function createToolbar(state, allowedCategories, onUpdate) {
       btn.classList.add('active');
       btn.setAttribute('aria-selected', 'true');
       state.category = category;
+      state.page = 1;
       onUpdate();
     });
 
     nav.append(btn);
   });
 
-  // Country & Page Size dropdowns
   const controls = document.createElement('div');
   controls.className = 'news-controls';
 
@@ -169,6 +177,7 @@ function createToolbar(state, allowedCategories, onUpdate) {
     state.country,
     (newCountry) => {
       state.country = newCountry;
+      state.page = 1;
       onUpdate();
     },
   );
@@ -180,6 +189,7 @@ function createToolbar(state, allowedCategories, onUpdate) {
     state.limit,
     (newLimit) => {
       state.limit = newLimit;
+      state.page = 1;
       onUpdate();
     },
   );
@@ -187,6 +197,33 @@ function createToolbar(state, allowedCategories, onUpdate) {
   controls.append(countrySelect, sizeSelect);
   toolbar.append(nav, controls);
   return toolbar;
+}
+
+function createPagination(page, totalPages, totalResults, onPageChange) {
+  const nav = document.createElement('nav');
+  nav.className = 'news-pagination';
+  nav.setAttribute('aria-label', 'News pagination');
+
+  const prevBtn = document.createElement('button');
+  prevBtn.type = 'button';
+  prevBtn.className = 'news-page-btn';
+  prevBtn.textContent = '← Previous';
+  prevBtn.disabled = page <= 1;
+  prevBtn.addEventListener('click', () => onPageChange(page - 1));
+
+  const info = document.createElement('span');
+  info.className = 'news-page-info';
+  info.textContent = `Page ${page} of ${totalPages} (${totalResults} articles)`;
+
+  const nextBtn = document.createElement('button');
+  nextBtn.type = 'button';
+  nextBtn.className = 'news-page-btn';
+  nextBtn.textContent = 'Next →';
+  nextBtn.disabled = page >= totalPages;
+  nextBtn.addEventListener('click', () => onPageChange(page + 1));
+
+  nav.append(prevBtn, info, nextBtn);
+  return nav;
 }
 
 export default async function decorate(block) {
@@ -207,7 +244,8 @@ export default async function decorate(block) {
   const state = {
     category: (config.category || allowedCategories[0] || 'technology').toLowerCase(),
     country: (config.country || 'us').toLowerCase(),
-    limit: String(config.limit || '6'),
+    limit: String(config.limit || DEFAULT_PAGE_SIZE),
+    page: 1,
   };
 
   const resultsContainer = document.createElement('div');
@@ -219,6 +257,7 @@ export default async function decorate(block) {
     if (state.country) endpoint.searchParams.set('country', state.country);
     if (state.category) endpoint.searchParams.set('category', state.category);
     if (state.limit) endpoint.searchParams.set('pageSize', state.limit);
+    endpoint.searchParams.set('page', String(state.page));
 
     resultsContainer.innerHTML = '<p class="news-status">Loading headlines...</p>';
 
@@ -226,7 +265,13 @@ export default async function decorate(block) {
       const response = await fetch(endpoint.toString());
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
-      const { articles = [] } = await response.json();
+      const {
+        articles = [],
+        totalResults = articles.length,
+        page = state.page,
+        totalPages = 1,
+      } = await response.json();
+
       if (!articles.length) {
         resultsContainer.innerHTML = '<p class="news-status">No articles found for this selection.</p>';
         return;
@@ -235,7 +280,14 @@ export default async function decorate(block) {
       const grid = document.createElement('div');
       grid.className = 'news-grid';
       articles.forEach((article) => grid.append(createArticleCard(article)));
-      resultsContainer.replaceChildren(grid);
+
+      const pagination = createPagination(page, totalPages, totalResults, (newPage) => {
+        state.page = newPage;
+        loadArticles();
+        block.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+
+      resultsContainer.replaceChildren(grid, pagination);
     } catch {
       resultsContainer.innerHTML = '<p class="news-status error">Unable to load news right now.</p>';
     }
