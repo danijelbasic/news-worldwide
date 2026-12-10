@@ -73,6 +73,16 @@
     gap: 1.5rem;
 }
 
+@media (width >= 900px) {
+    .news-feed .news-grid[data-limit='4'] {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .news-feed .news-grid:not([data-limit='4']) {
+        grid-template-columns: repeat(4, 1fr);
+    }
+}
+
 .news-feed .news-card {
     display: flex;
     flex-direction: column;

@@ -76,7 +76,14 @@ function readBlockConfig(block) {
   return config;
 }
 
-function createArticleCard(article, index = 0) {
+function getImageSizes(limit) {
+  if (Number(limit) <= 4) {
+    return '(max-width: 600px) 100vw, 50vw';
+  }
+  return '(max-width: 600px) 100vw, (max-width: 1024px) 50vw, 25vw';
+}
+
+function createArticleCard(article, index = 0, limit = '8') {
   const card = document.createElement('article');
   card.className = 'news-card';
 
@@ -84,7 +91,7 @@ function createArticleCard(article, index = 0) {
   img.src = article.image || FALLBACK_IMAGE;
   if (article.srcset) {
     img.srcset = article.srcset;
-    img.sizes = '(max-width: 600px) 100vw, 400px';
+    img.sizes = getImageSizes(limit);
   }
   img.alt = article.title || 'News article thumbnail';
   /*
@@ -321,7 +328,8 @@ export default async function decorate(block) {
 
       const grid = document.createElement('div');
       grid.className = 'news-grid';
-      articles.forEach((article, idx) => grid.append(createArticleCard(article, idx)));
+      grid.dataset.limit = state.limit;
+      articles.forEach((article, idx) => grid.append(createArticleCard(article, idx, state.limit)));
 
       const pagination = createPagination(page, totalPages, totalResults, (newPage) => {
         state.page = newPage;
