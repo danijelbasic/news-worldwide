@@ -137,6 +137,7 @@ function createArticleCard(article, index = 0, limit = '8') {
   link.target = '_blank';
   link.rel = 'noopener noreferrer';
   link.textContent = article.title;
+  link.title = article.title;
   heading.append(link);
 
   const summary = document.createElement('p');
