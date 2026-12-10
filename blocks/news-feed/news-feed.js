@@ -179,7 +179,8 @@ function createToolbar(state, allowedCategories, onUpdate) {
 
   const nav = document.createElement('div');
   nav.className = 'news-filters';
-  nav.setAttribute('role', 'tablist');
+  nav.setAttribute('role', 'group');
+  nav.setAttribute('aria-label', 'News categories');
 
   allowedCategories.forEach((category) => {
     const btn = document.createElement('button');
@@ -189,16 +190,16 @@ function createToolbar(state, allowedCategories, onUpdate) {
     btn.textContent = category.charAt(0).toUpperCase() + category.slice(1);
     const isActive = category === state.category;
     btn.classList.toggle('active', isActive);
-    btn.setAttribute('aria-selected', String(isActive));
+    btn.setAttribute('aria-pressed', String(isActive));
 
     btn.addEventListener('click', () => {
       if (btn.classList.contains('active')) return;
       nav.querySelectorAll('.news-filter-btn').forEach((b) => {
         b.classList.remove('active');
-        b.setAttribute('aria-selected', 'false');
+        b.setAttribute('aria-pressed', 'false');
       });
       btn.classList.add('active');
-      btn.setAttribute('aria-selected', 'true');
+      btn.setAttribute('aria-pressed', 'true');
       state.category = category;
       state.page = 1;
       onUpdate();

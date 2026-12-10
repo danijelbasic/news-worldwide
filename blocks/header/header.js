@@ -113,6 +113,7 @@ export default async function decorate(block) {
   if (brandLink) {
     brandLink.className = '';
     brandLink.closest('.button-container').className = '';
+    brandLink.setAttribute('aria-label', 'Home');
   }
 
   const navSections = nav.querySelector('.nav-sections');
