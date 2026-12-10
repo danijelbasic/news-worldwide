@@ -76,19 +76,42 @@ function readBlockConfig(block) {
   return config;
 }
 
-function createArticleCard(article) {
+function createArticleCard(article, index = 0) {
   const card = document.createElement('article');
   card.className = 'news-card';
 
   const img = document.createElement('img');
   img.src = article.image || FALLBACK_IMAGE;
+  if (article.srcset) {
+    img.srcset = article.srcset;
+    img.sizes = '(max-width: 600px) 100vw, 400px';
+  }
   img.alt = article.title || 'News article thumbnail';
-  img.loading = 'lazy';
+  /*
+  Zero layout shift (CLS): Explicit width="800" and height="450" reserve
+  the 16 / 9 box immediately before the image finishes downloading.
+   */
+  img.width = 800;
+  img.height = 450;
+  img.decoding = 'async';
+  /*
+   Browser-Level Loading Hint: the first row of visible cards loads eagerly,
+   while below-the-fold cards decode asynchronously
+  */
+  img.loading = index < 4 ? 'eager' : 'lazy'; // load
+
   img.onerror = () => {
     img.onerror = null;
+    /*
+    Remove srcset, otherwise the browser keeps trying to load the broken
+    srcset candidate even after swapping img.src to FALLBACK_IMAGE.
+    */
+    img.removeAttribute('srcset');
+    img.removeAttribute('sizes');
     img.src = FALLBACK_IMAGE;
     img.classList.add('is-fallback');
   };
+
   if (!article.image) {
     img.classList.add('is-fallback');
   }
@@ -298,7 +321,7 @@ export default async function decorate(block) {
 
       const grid = document.createElement('div');
       grid.className = 'news-grid';
-      articles.forEach((article) => grid.append(createArticleCard(article)));
+      articles.forEach((article, idx) => grid.append(createArticleCard(article, idx)));
 
       const pagination = createPagination(page, totalPages, totalResults, (newPage) => {
         state.page = newPage;

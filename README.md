@@ -1,35 +1,52 @@
 # News Worldwide
-A simple news portal that fetches and displays news articles from NewsAPI.org.
+A simple news portal that fetches and displays news articles from NewsAPI.org. It uses [proxy](https://github.com/danijelbasic/news-api-proxy) (a Cloudflare Worker) in the background for fetching the news articles.
 
 ## Environments
 - Preview: https://main--news-worldwide--danijelbasic.aem.page/
 - Live: https://main--news-worldwide--danijelbasic.aem.live/
 - Content: https://da.live/#/danijelbasic/news-worldwide
 
-## Documentation
+## Features
+- **Interactive toolbar:** Switch categories (`Technology`, `Business`, `Science`, `Health`, `Sports`, `Entertainment`, `General`), filter by 10 major countries, and change page size (`4`, `8`, `12`, `16` articles).
+- **Built-in pagination:** Previous/Next navigation with total page and article counts.
+- **Responsive optimized images:** Renders `400w` and `800w` WebP `srcset` thumbnails with eager loading for the first row, lazy loading below the fold, and an inline SVG fallback when an article lacks an image.
+- **Zero-dependency configuration:** Reads the Worker URL automatically from `http://127.0.0.1:8787` on `localhost` and from `/placeholders.json` (`newsApiEndpoint`) on `.aem.page` / `.aem.live`.
 
-Before using the aem-boilerplate, we recommend you to go through the documentation on https://www.aem.live/docs/ and more specifically:
-1. [Developer Tutorial](https://www.aem.live/developer/tutorial)
-2. [The Anatomy of a Project](https://www.aem.live/developer/anatomy-of-a-project)
-3. [Web Performance](https://www.aem.live/developer/keeping-it-100)
-4. [Markup, Sections, Blocks, and Auto Blocking](https://www.aem.live/developer/markup-sections-blocks)
+---
 
-## Installation
+## Setup
 
-```sh
-npm i
-```
+### 1. Configure `placeholders`
+In your EDS content source (Google Drive, SharePoint, or Document Authoring), add `newsApiEndpoint` to your root **`placeholders`** sheet and publish it:
 
-## Linting
+| Key | Text |
+| :--- | :--- |
+| `newsApiEndpoint` | `https://news-api-worker.newsapi-org-proxy.workers.dev` |
 
-```sh
+### 2. Authoring the Block
+Insert a **`News Feed`** table into any document. All configuration rows are optional:
+
+| News Feed | |
+| :--- | :--- |
+| **category** | `technology` |
+| **categories** | `technology, business, science, sports` |
+| **country** | `us` |
+| **limit** | `8` |
+| **endpoint** | *(optional URL override)* |
+
+*(Inserting an empty 1-row `News Feed` table uses the defaults: `technology`, `us`, `8` articles per page.)*
+
+---
+
+## Local Development & Linting
+
+```bash
+# Install dependencies
+npm install
+
+# Start local EDS dev server (http://localhost:3000)
+aem up
+
+# Run ESLint & Stylelint checks before pushing
 npm run lint
 ```
-
-## Local development
-
-1. Create a new repository based on the `aem-boilerplate` template
-1. Add the [AEM Code Sync GitHub App](https://github.com/apps/aem-code-sync) to the repository
-1. Install the [AEM CLI](https://github.com/adobe/helix-cli): `npm install -g @adobe/aem-cli`
-1. Start AEM Proxy: `aem up` (opens your browser at `http://localhost:3000`)
-1. Open the `news-worldwide` directory in your favorite IDE and start coding :)
