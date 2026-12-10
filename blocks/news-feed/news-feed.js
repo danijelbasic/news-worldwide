@@ -105,6 +105,11 @@ function readBlockConfig(block) {
 }
 
 function getImageSizes(limit) {
+  /* 80 px = EDS section margin 2*24px and news-card margin 2*16px
+  For mobile devices, Lighthouse uses 412px viewport width and DPR= 1.75.
+  Without bringing EDS margins into the calculation: (412 - 32)*1.75 = 665px
+  It means that Lighthouse will load the bigger image - 800px wide.
+   */
   if (Number(limit) <= 4) {
     return '(max-width: 600px) calc(100vw - 80px), (max-width: 1200px) 48vw, 580px';
   }
