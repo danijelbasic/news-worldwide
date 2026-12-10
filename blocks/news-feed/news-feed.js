@@ -106,9 +106,9 @@ function readBlockConfig(block) {
 
 function getImageSizes(limit) {
   if (Number(limit) <= 4) {
-    return '(max-width: 600px) calc(100vw - 32px), (max-width: 1200px) 48vw, 580px';
+    return '(max-width: 600px) calc(100vw - 80px), (max-width: 1200px) 48vw, 580px';
   }
-  return '(max-width: 600px) calc(100vw - 32px), (max-width: 900px) 48vw, 285px';
+  return '(max-width: 600px) calc(100vw - 80px), (max-width: 900px) 48vw, 285px';
 }
 
 function createArticleCard(article, index = 0, limit = '8', category = 'general') {
