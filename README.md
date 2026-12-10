@@ -1,5 +1,5 @@
 # News Worldwide
-A simple news portal that fetches and displays news articles from NewsAPI.org. It uses [proxy](https://github.com/danijelbasic/news-api-proxy) (a Cloudflare Worker) in the background for fetching the news articles.
+A simple news portal (based on Adobe EDS) that fetches and displays news articles from NewsAPI.org. It uses [proxy](https://github.com/danijelbasic/news-api-proxy) (a Cloudflare Worker) in the background for fetching the news articles.
 
 ## Environments
 - Preview: https://main--news-worldwide--danijelbasic.aem.page/
