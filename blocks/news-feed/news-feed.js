@@ -21,6 +21,16 @@ const COUNTRY_CODES = [
   'br', // Brazil
 ];
 
+const CATEGORY_THEMES = {
+  technology: ['#0f172a', '#1e3a8a'],
+  business: ['#111827', '#1f2937'],
+  science: ['#042f2e', '#115e59'],
+  health: ['#064e3b', '#047857'],
+  sports: ['#451a03', '#9a3412'],
+  entertainment: ['#3b0764', '#6b21a8'],
+  general: ['#1e293b', '#334155'],
+};
+
 const regionNames = new Intl.DisplayNames(['en'], { type: 'region' });
 
 const COUNTRIES = COUNTRY_CODES
@@ -33,15 +43,33 @@ const COUNTRIES = COUNTRY_CODES
 const PAGE_SIZES = ['4', '8', '12', '16'];
 const DEFAULT_PAGE_SIZE = '8';
 
-const FALLBACK_IMAGE = `data:image/svg+xml;utf8,${encodeURIComponent(
-  `<svg xmlns="http://w3.org" viewBox="0 0 800 450" fill="none">
-    <rect width="800" height="450" fill="#f1f3f5"/>
-    <rect x="330" y="155" width="140" height="100" rx="10" stroke="#adb5bd" stroke-width="6"/>
-    <circle cx="365" cy="188" r="11" fill="#adb5bd"/>
-    <path d="M342 242l38-36 28 24 22-18 28 30H342z" fill="#adb5bd"/>
-    <text x="400" y="295" text-anchor="middle" fill="#868e96" font-family="system-ui, sans-serif" font-size="22" font-weight="500">No Image Available</text>
-  </svg>`,
-)}`;
+function createFallbackCover(source = 'Top Story', category = 'general') {
+  const [startColor, endColor] = CATEGORY_THEMES[category] || CATEGORY_THEMES.general;
+  const label = (source || 'Top Story')
+    .toUpperCase()
+    .slice(0, 26)
+    .replace(/[<>&"']/g, '');
+
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" fill="none">
+    <defs>
+      <linearGradient id="bg" x1="0" y1="0" x2="800" y2="450" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="${startColor}"/>
+        <stop offset="100%" stop-color="${endColor}"/>
+      </linearGradient>
+    </defs>
+    <rect width="800" height="450" fill="url(#bg)"/>
+    <circle cx="720" cy="70" r="180" fill="#ffffff" fill-opacity="0.04"/>
+    <circle cx="90" cy="400" r="140" fill="#ffffff" fill-opacity="0.04"/>
+    <rect x="364" y="138" width="72" height="58" rx="8" stroke="#ffffff" stroke-opacity="0.45" stroke-width="3"/>
+    <line x1="378" y1="156" x2="422" y2="156" stroke="#ffffff" stroke-opacity="0.65" stroke-width="3" stroke-linecap="round"/>
+    <line x1="378" y1="168" x2="412" y2="168" stroke="#ffffff" stroke-opacity="0.45" stroke-width="3" stroke-linecap="round"/>
+    <line x1="378" y1="180" x2="402" y2="180" stroke="#ffffff" stroke-opacity="0.45" stroke-width="3" stroke-linecap="round"/>
+    <text x="400" y="246" text-anchor="middle" fill="#ffffff" font-family="system-ui, -apple-system, sans-serif" font-size="26" font-weight="700" letter-spacing="2">${label}</text>
+    <text x="400" y="280" text-anchor="middle" fill="#ffffff" fill-opacity="0.65" font-family="system-ui, -apple-system, sans-serif" font-size="15" font-weight="500" letter-spacing="3">${category.toUpperCase()}</text>
+  </svg>`;
+
+  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+}
 
 async function getPlaceholders(prefix = 'default') {
   window.placeholders = window.placeholders || {};
@@ -83,12 +111,13 @@ function getImageSizes(limit) {
   return '(max-width: 600px) 100vw, (max-width: 1024px) 50vw, 25vw';
 }
 
-function createArticleCard(article, index = 0, limit = '8') {
+function createArticleCard(article, index = 0, limit = '8', category = 'general') {
   const card = document.createElement('article');
   card.className = 'news-card';
 
+  const fallbackUrl = createFallbackCover(article.source, category);
   const img = document.createElement('img');
-  img.src = article.image || FALLBACK_IMAGE;
+  img.src = article.image || fallbackUrl;
   if (article.srcset) {
     img.srcset = article.srcset;
     img.sizes = getImageSizes(limit);
@@ -115,7 +144,7 @@ function createArticleCard(article, index = 0, limit = '8') {
     */
     img.removeAttribute('srcset');
     img.removeAttribute('sizes');
-    img.src = FALLBACK_IMAGE;
+    img.src = fallbackUrl;
     img.classList.add('is-fallback');
   };
 
@@ -331,7 +360,7 @@ export default async function decorate(block) {
       const grid = document.createElement('div');
       grid.className = 'news-grid';
       grid.dataset.limit = state.limit;
-      articles.forEach((article, idx) => grid.append(createArticleCard(article, idx, state.limit)));
+      articles.forEach((article, idx) => grid.append(createArticleCard(article, idx, state.limit, state.q ? 'news' : state.category)));
 
       const pagination = createPagination(page, totalPages, totalResults, (newPage) => {
         state.page = newPage;
