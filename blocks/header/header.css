@@ -148,6 +148,13 @@ header nav .nav-brand img {
   height: auto;
 }
 
+header nav .nav-brand .icon-logo,
+header nav .nav-brand .icon-logo img {
+    height: 32px;
+    width: auto;
+    display: block;
+}
+
 /* sections */
 header nav .nav-sections {
   grid-area: sections;
