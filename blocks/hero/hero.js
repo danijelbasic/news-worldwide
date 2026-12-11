@@ -3,5 +3,5 @@ export default function decorate(block) {
   if (!img) return;
 
   img.loading = 'eager';
-  img.setAttribute('fetchpriority', 'high');
+  img.fetchPriority = 'high';
 }
