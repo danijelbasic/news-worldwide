@@ -1,7 +1,24 @@
+import { createOptimizedPicture } from '../../scripts/aem.js';
+
 export default function decorate(block) {
-  const img = block.querySelector('picture img');
+  const picture = block.querySelector('picture');
+  const img = picture?.querySelector('img');
   if (!img) return;
 
-  img.loading = 'eager';
-  img.fetchPriority = 'high';
+  const optimizedPic = createOptimizedPicture(
+    img.src,
+    img.alt,
+    true,
+    [
+      { media: '(min-width: 600px)', width: '1600' },
+      { width: '600' },
+    ],
+  );
+
+  const optimizedImg = optimizedPic.querySelector('img');
+  if (optimizedImg) {
+    optimizedImg.fetchPriority = 'high';
+  }
+
+  picture.replaceWith(optimizedPic);
 }
