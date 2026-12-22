@@ -1,5 +1,6 @@
 .news-feed {
     margin: 2rem 0;
+    scroll-margin-top: var(--nav-height); /* clear the fixed header when paging */
 }
 
 /* Toolbar: category pills on left, page-size dropdown on right */
