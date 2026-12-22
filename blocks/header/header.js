@@ -95,6 +95,7 @@ export default async function decorate(block) {
   const navMeta = getMetadata('nav');
   const navPath = navMeta ? new URL(navMeta, window.location).pathname : '/nav';
   const fragment = await loadFragment(navPath);
+  if (!fragment) return;
 
   // decorate nav DOM
   block.textContent = '';
@@ -109,7 +110,7 @@ export default async function decorate(block) {
   });
 
   const navBrand = nav.querySelector('.nav-brand');
-  const brandLink = navBrand.querySelector('a');
+  const brandLink = navBrand?.querySelector('a');
   if (brandLink) {
     brandLink.className = '';
     brandLink.setAttribute('aria-label', 'Home');

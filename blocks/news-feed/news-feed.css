@@ -78,7 +78,17 @@
 .news-feed .news-select:hover,
 .news-feed .news-select:focus {
     border-color: #111;
-    outline: none;
+}
+
+/* Visually hidden, read by screen readers */
+.news-feed .news-announcer {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
 }
 
 /* Status, empty & error states */
