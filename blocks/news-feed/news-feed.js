@@ -8,19 +8,6 @@ const CATEGORIES = [
   'general',
 ];
 
-const COUNTRY_CODES = [
-  'us', // United States (best coverage across all 7 categories)
-  'gb', // United Kingdom
-  'ca', // Canada
-  'au', // Australia
-  'in', // India
-  'de', // Germany
-  'fr', // France
-  'it', // Italy
-  'jp', // Japan
-  'br', // Brazil
-];
-
 const CATEGORY_THEMES = {
   technology: ['#0f172a', '#1e3a8a'],
   business: ['#111827', '#1f2937'],
@@ -31,17 +18,9 @@ const CATEGORY_THEMES = {
   general: ['#1e293b', '#334155'],
 };
 
-const regionNames = new Intl.DisplayNames(['en'], { type: 'region' });
-
-const COUNTRIES = COUNTRY_CODES
-  .map((code) => ({
-    code,
-    label: regionNames.of(code.toUpperCase()) || code.toUpperCase(),
-  }))
-  .sort((a, b) => a.label.localeCompare(b.label));
-
 const PAGE_SIZES = ['4', '8', '12', '16'];
 const DEFAULT_PAGE_SIZE = '8';
+const REQUEST_TIMEOUT = 10000;
 
 function createFallbackCover(source = 'Top Story', category = 'general') {
   const [startColor, endColor] = CATEGORY_THEMES[category] || CATEGORY_THEMES.general;
@@ -245,27 +224,10 @@ function createToolbar(state, allowedCategories, onUpdate) {
   const controls = document.createElement('div');
   controls.className = 'news-controls';
 
-  const countryOptions = COUNTRIES.map((c) => ({ value: c.code, label: c.label }));
-  if (!countryOptions.some((c) => c.value === state.country)) {
-    countryOptions.unshift({ value: state.country, label: state.country.toUpperCase() });
-  }
-
   const sizeOptions = PAGE_SIZES.map((s) => ({ value: s, label: `${s} articles` }));
   if (!sizeOptions.some((s) => s.value === state.limit)) {
     sizeOptions.unshift({ value: state.limit, label: `${state.limit} articles` });
   }
-
-  const countrySelect = createSelectControl(
-    `news-country-${crypto.randomUUID()}`,
-    'Country',
-    countryOptions,
-    state.country,
-    (newCountry) => {
-      state.country = newCountry;
-      state.page = 1;
-      onUpdate();
-    },
-  );
 
   const sizeSelect = createSelectControl(
     `news-limit-${crypto.randomUUID()}`,
@@ -279,9 +241,26 @@ function createToolbar(state, allowedCategories, onUpdate) {
     },
   );
 
-  controls.append(countrySelect, sizeSelect);
+  controls.append(sizeSelect);
   toolbar.append(nav, controls);
   return toolbar;
+}
+
+function createErrorMessage(onRetry) {
+  const status = document.createElement('div');
+  status.className = 'news-status error';
+
+  const message = document.createElement('p');
+  message.textContent = 'Unable to load news right now.';
+
+  const retryBtn = document.createElement('button');
+  retryBtn.type = 'button';
+  retryBtn.className = 'news-page-btn';
+  retryBtn.textContent = 'Try again';
+  retryBtn.addEventListener('click', onRetry);
+
+  status.append(message, retryBtn);
+  return status;
 }
 
 function createPagination(page, totalPages, totalResults, onPageChange) {
@@ -328,7 +307,6 @@ export default async function decorate(block) {
 
   const state = {
     category: (config.category || allowedCategories[0] || 'technology').toLowerCase(),
-    country: (config.country || 'us').toLowerCase(),
     limit: String(config.limit || DEFAULT_PAGE_SIZE),
     page: 1,
   };
@@ -336,18 +314,25 @@ export default async function decorate(block) {
   const resultsContainer = document.createElement('div');
   resultsContainer.className = 'news-results';
 
-  async function loadArticles() {
-    const endpoint = new URL(baseUrl);
-    if (config.q) endpoint.searchParams.set('q', config.q);
-    if (state.country) endpoint.searchParams.set('country', state.country);
-    if (state.category) endpoint.searchParams.set('category', state.category);
-    if (state.limit) endpoint.searchParams.set('pageSize', state.limit);
-    endpoint.searchParams.set('page', String(state.page));
+  let activeRequest;
 
+  async function loadArticles() {
+    // a newer selection replaces any request still in flight
+    activeRequest?.abort();
+    const request = new AbortController();
+    activeRequest = request;
+    const timeout = setTimeout(() => request.abort(), REQUEST_TIMEOUT);
+
+    resultsContainer.setAttribute('aria-busy', 'true');
     resultsContainer.innerHTML = '<p class="news-status">Loading headlines...</p>';
 
     try {
-      const response = await fetch(endpoint.toString());
+      const endpoint = new URL(baseUrl);
+      if (state.category) endpoint.searchParams.set('category', state.category);
+      if (state.limit) endpoint.searchParams.set('pageSize', state.limit);
+      endpoint.searchParams.set('page', String(state.page));
+
+      const response = await fetch(endpoint.toString(), { signal: request.signal });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
       const {
@@ -356,6 +341,7 @@ export default async function decorate(block) {
         page = state.page,
         totalPages = 1,
       } = await response.json();
+      if (activeRequest !== request) return;
 
       if (!articles.length) {
         resultsContainer.innerHTML = '<p class="news-status">No articles found for this selection.</p>';
@@ -365,7 +351,9 @@ export default async function decorate(block) {
       const grid = document.createElement('div');
       grid.className = 'news-grid';
       grid.dataset.limit = state.limit;
-      articles.forEach((article, idx) => grid.append(createArticleCard(article, idx, state.limit, state.q ? 'news' : state.category)));
+      articles.forEach((article, idx) => {
+        grid.append(createArticleCard(article, idx, state.limit, state.category));
+      });
 
       const pagination = createPagination(page, totalPages, totalResults, (newPage) => {
         state.page = newPage;
@@ -375,11 +363,18 @@ export default async function decorate(block) {
 
       resultsContainer.replaceChildren(grid, pagination);
     } catch {
-      resultsContainer.innerHTML = '<p class="news-status error">Unable to load news right now.</p>';
+      // superseded requests are aborted on purpose, so only the latest one reports errors
+      if (activeRequest === request) {
+        resultsContainer.replaceChildren(createErrorMessage(loadArticles));
+      }
+    } finally {
+      clearTimeout(timeout);
+      if (activeRequest === request) resultsContainer.removeAttribute('aria-busy');
     }
   }
 
   const toolbar = createToolbar(state, allowedCategories, loadArticles);
   block.replaceChildren(toolbar, resultsContainer);
-  await loadArticles();
+  // not awaited: EDS keeps the section hidden until decorate() resolves
+  loadArticles();
 }

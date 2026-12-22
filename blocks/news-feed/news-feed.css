@@ -2,7 +2,7 @@
     margin: 2rem 0;
 }
 
-/* Toolbar: category pills on left, dropdowns on right */
+/* Toolbar: category pills on left, page-size dropdown on right */
 .news-feed .news-toolbar {
     display: flex;
     flex-wrap: wrap;
@@ -45,7 +45,7 @@
     color: #fff;
 }
 
-/* Country & page-size dropdown controls */
+/* Page-size dropdown control */
 .news-feed .news-controls {
     display: flex;
     flex-wrap: wrap;
@@ -95,6 +95,15 @@
     color: #b42318;
     background-color: #fef3f2;
     border: 1px solid #fecdca;
+}
+
+.news-feed .news-status.error p {
+    margin: 0 0 1rem;
+}
+
+/* Keep the footer below the fold while loading, so it doesn't jump when articles arrive */
+.news-feed .news-results[aria-busy='true'] {
+    min-height: 100vh;
 }
 
 /* Responsive article grid */
