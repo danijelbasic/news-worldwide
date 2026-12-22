@@ -7,7 +7,7 @@ A simple news portal (based on Adobe EDS) that fetches and displays news article
 - Content: https://da.live/#/danijelbasic/news-worldwide
 
 ## Features
-- **Interactive toolbar:** Switch categories (`Technology`, `Business`, `Science`, `Health`, `Sports`, `Entertainment`, `General`), filter by 10 major countries, and change page size (`4`, `8`, `12`, `16` articles).
+- **Interactive toolbar:** Switch categories (`Technology`, `Business`, `Science`, `Health`, `Sports`, `Entertainment`, `General`) and change page size (`4`, `8`, `12`, `16` articles).
 - **Built-in pagination:** Previous/Next navigation with total page and article counts.
 - **Responsive optimized images:** Renders `400w`, `600w`, and `800w` WebP `srcset` thumbnails with eager loading for the first row, lazy loading below the fold, and an inline SVG fallback when an article lacks an image.
 - **Zero-dependency configuration:** Reads the Worker URL automatically from `http://127.0.0.1:8787` on `localhost` and from `/placeholders.json` (`newsApiEndpoint`) on `.aem.page` / `.aem.live`.
@@ -30,11 +30,10 @@ Insert a **`News Feed`** table into any document. All configuration rows are opt
 | :--- | :--- |
 | **category** | `technology` |
 | **categories** | `technology, business, science, sports` |
-| **country** | `us` |
 | **limit** | `8` |
 | **endpoint** | *(optional URL override)* |
 
-*(Inserting an empty 1-row `News Feed` table uses the defaults: `technology`, `us`, `8` articles per page.)*
+*(Inserting an empty 1-row `News Feed` table uses the defaults: `technology`, `8` articles per page.)*
 
 ---
 
