@@ -40,7 +40,7 @@ Insert a **`News Feed`** table into any document. All configuration rows are opt
 ## Local Development & Linting
 
 ```bash
-# Install dependencies
+# Install dependencies and turn on the Git hooks
 npm install
 
 # Start local EDS dev server (http://localhost:3000)
@@ -48,4 +48,11 @@ aem up
 
 # Run ESLint & Stylelint checks before pushing
 npm run lint
+```
+
+### Git hooks
+Changes to `main` go through a pull request. The hooks in `.githooks/` block direct commits and pushes to `main`. `npm install` turns them on; to do it by hand, run:
+
+```bash
+git config core.hooksPath .githooks
 ```
