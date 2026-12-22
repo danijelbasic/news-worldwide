@@ -56,3 +56,5 @@ Changes to `main` go through a pull request. The hooks in `.githooks/` block dir
 ```bash
 git config core.hooksPath .githooks
 ```
+
+Claude Code has its own hook in `.claude/hooks/`, set up in `.claude/settings.json`. It stops Claude from committing or pushing to `main` and from skipping the Git hooks with `--no-verify`. It needs no setup.
