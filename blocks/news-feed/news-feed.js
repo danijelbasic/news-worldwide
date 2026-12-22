@@ -313,6 +313,14 @@ export default async function decorate(block) {
 
   const resultsContainer = document.createElement('div');
   resultsContainer.className = 'news-results';
+  resultsContainer.tabIndex = -1;
+  resultsContainer.setAttribute('role', 'region');
+  resultsContainer.setAttribute('aria-label', 'News articles');
+
+  // stays in the DOM while results are replaced, so screen readers announce every change
+  const announcer = document.createElement('p');
+  announcer.className = 'news-announcer';
+  announcer.setAttribute('role', 'status');
 
   let activeRequest;
 
@@ -323,8 +331,13 @@ export default async function decorate(block) {
     activeRequest = request;
     const timeout = setTimeout(() => request.abort(), REQUEST_TIMEOUT);
 
+    // the focused paging or retry button is about to be replaced, so keep focus in the results
+    if (resultsContainer.contains(document.activeElement)) {
+      resultsContainer.focus({ preventScroll: true });
+    }
     resultsContainer.setAttribute('aria-busy', 'true');
     resultsContainer.innerHTML = '<p class="news-status">Loading headlines...</p>';
+    announcer.textContent = 'Loading headlines...';
 
     try {
       const endpoint = new URL(baseUrl);
@@ -345,6 +358,7 @@ export default async function decorate(block) {
 
       if (!articles.length) {
         resultsContainer.innerHTML = '<p class="news-status">No articles found for this selection.</p>';
+        announcer.textContent = 'No articles found for this selection.';
         return;
       }
 
@@ -362,10 +376,12 @@ export default async function decorate(block) {
       });
 
       resultsContainer.replaceChildren(grid, pagination);
+      announcer.textContent = `Page ${page} of ${totalPages} loaded (${totalResults} articles)`;
     } catch {
       // superseded requests are aborted on purpose, so only the latest one reports errors
       if (activeRequest === request) {
         resultsContainer.replaceChildren(createErrorMessage(loadArticles));
+        announcer.textContent = 'Unable to load news right now.';
       }
     } finally {
       clearTimeout(timeout);
@@ -374,7 +390,7 @@ export default async function decorate(block) {
   }
 
   const toolbar = createToolbar(state, allowedCategories, loadArticles);
-  block.replaceChildren(toolbar, resultsContainer);
+  block.replaceChildren(toolbar, announcer, resultsContainer);
   // not awaited: EDS keeps the section hidden until decorate() resolves
   loadArticles();
 }
